@@ -88,7 +88,7 @@ At the moment, scanning the same product twice shows up as **two rows**. Change 
 
 ### Task 2: Pay button (required)
 
-Add a large **"Bayar Sekarang"** (Pay Now) button at the bottom of the cashier screen.
+Add a large **"Bayar Sekarang"** (Pay Now) button at the bottom of the cashier screen. Hint: use `Scaffold`'s `bottomNavigationBar` property so the SnackBar and the Scan button appear above the button instead of covering it.
 - When pressed, show the confirmation dialog: **"Total belanja Rp XXX. Proses pembayaran?"** (Total is Rp XXX. Process payment?)
 - If **"Ya"** (Yes): empty the cart and show a SnackBar **"Transaksi Berhasil!"** (Transaction Successful!).
 - The button is **disabled** while the cart is empty.

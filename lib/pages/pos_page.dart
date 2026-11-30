@@ -122,11 +122,14 @@ class _POSPageState extends State<POSPage> {
                     },
                   ),
           ),
-          // TODO(Tugas 2 - wajib): tombol besar "Bayar Sekarang" di bagian bawah layar,
-          // misalnya FilledButton selebar layar di dalam SafeArea + Padding.
-          // onPressed: cart.isEmpty ? null : _pay   (tidak aktif jika keranjang kosong)
         ],
       ),
+      // TODO(Tugas 2 - wajib): tombol besar "Bayar Sekarang" di bagian bawah layar.
+      // Petunjuk: pakai properti bottomNavigationBar milik Scaffold (bukan di dalam Column),
+      // agar SnackBar dan tombol Scan otomatis muncul di atasnya dan tidak menutupi tombol.
+      //   bottomNavigationBar: SafeArea(child: Padding(padding: EdgeInsets.all(16),
+      //     child: FilledButton(onPressed: cart.isEmpty ? null : _pay, ...)))
+      // onPressed bernilai null -> tombol tidak aktif saat keranjang kosong.
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openScanner,
         icon: const Icon(Icons.qr_code_scanner),
