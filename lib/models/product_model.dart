@@ -1,4 +1,4 @@
-// Langkah 3 — Model Data dan Database Dummy
+﻿// Langkah 3 — Model Data dan Database Dummy
 class Product {
   final String code; // ID unik (isi QR code)
   final String name;
@@ -15,8 +15,12 @@ const List<Product> storeProducts = [
   Product(code: 'BRG-004', name: 'Kopi Botol', price: 8500),
 ];
 
-// TODO(Tugas 1 - wajib): Kuantitas (Qty).
-// Buat kelas CartItem yang berisi:
-//   - final Product product;
-//   - int quantity (default 1, bisa bertambah);
-//   - getter subtotal => product.price * quantity;
+// Tugas 1 — Kuantitas (Qty)
+class CartItem {
+  final Product product;
+  int quantity;
+
+  CartItem({required this.product, this.quantity = 1});
+
+  double get subtotal => product.price * quantity;
+}

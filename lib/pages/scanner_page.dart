@@ -1,8 +1,5 @@
-// Langkah 5 — Halaman Pemindai
-// Dibuat terpisah agar MobileScannerController bisa di-dispose dengan benar.
-// Setelah satu kode terbaca, halaman ditutup dan mengembalikan isi kode ke
-// halaman kasir. Variabel _handled mencegah kode yang sama diproses dua kali.
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 class ScannerPage extends StatefulWidget {
@@ -17,6 +14,7 @@ class _ScannerPageState extends State<ScannerPage> {
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
   bool _handled = false;
+  bool _torchOn = false;
 
   @override
   void dispose() {
@@ -30,9 +28,41 @@ class _ScannerPageState extends State<ScannerPage> {
       final value = barcode.rawValue;
       if (value != null) {
         _handled = true;
-        Navigator.pop(context, value); // kirim hasil ke halaman sebelumnya
+        Navigator.pop(context, value);
         return;
       }
+    }
+  }
+
+  Future<void> _toggleTorch() async {
+    try {
+      await _controller.toggleTorch();
+      if (mounted) {
+        setState(() => _torchOn = !_torchOn);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Senter tidak tersedia pada kamera perangkat ini.'),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _scanFromImage() async {
+    final picker = ImagePicker();
+    final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+    if (image == null) return;
+
+    final BarcodeCapture? capture = await _controller.analyzeImage(image.path);
+    if (capture != null && capture.barcodes.isNotEmpty) {
+      _onDetect(capture);
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('QR Code tidak terbaca pada gambar.')),
+      );
     }
   }
 
@@ -41,7 +71,21 @@ class _ScannerPageState extends State<ScannerPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Scan QR Produk'),
-        // TODO(Nilai tambahan): tombol senter di sini, memanggil _controller.toggleTorch()
+        actions: [
+          IconButton(
+            tooltip: _torchOn ? 'Matikan Senter' : 'Nyalakan Senter',
+            icon: Icon(
+              _torchOn ? Icons.flash_on : Icons.flash_off,
+              color: _torchOn ? Colors.amber : null,
+            ),
+            onPressed: _toggleTorch,
+          ),
+          IconButton(
+            tooltip: 'Pindai dari Gambar',
+            icon: const Icon(Icons.image_outlined),
+            onPressed: _scanFromImage,
+          ),
+        ],
       ),
       body: MobileScanner(
         controller: _controller,

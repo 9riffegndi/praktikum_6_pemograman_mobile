@@ -8,7 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../models/product_model.dart';
 
-class CatalogPage extends StatelessWidget {
+class   CatalogPage extends StatelessWidget {
   const CatalogPage({super.key});
 
   @override

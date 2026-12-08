@@ -1,6 +1,4 @@
-// Langkah 6 — Halaman Kasir
-// Berisi total transaksi, daftar barang yang sudah dipindai, dan tombol pindai.
-// Pencarian produk memakai firstOrNull: hasilnya null jika kode tidak ada di database.
+﻿// Langkah 6 — Halaman Kasir
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -15,13 +13,12 @@ class POSPage extends StatefulWidget {
 }
 
 class _POSPageState extends State<POSPage> {
-  // TODO(Tugas 1 - wajib): ganti List<Product> menjadi List<CartItem>.
-  final List<Product> cart = [];
+  final List<CartItem> cart = [];
   final currency =
       NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
-  // TODO(Tugas 1 - wajib): total = jumlah subtotal setiap CartItem.
-  double get totalTransaction => cart.fold(0, (sum, item) => sum + item.price);
+  double get totalTransaction =>
+      cart.fold(0, (sum, item) => sum + item.subtotal);
 
   Future<void> _openScanner() async {
     final code = await Navigator.push<String>(
@@ -51,20 +48,50 @@ class _POSPageState extends State<POSPage> {
       return;
     }
 
-    // TODO(Tugas 1 - wajib): Kuantitas (Qty).
-    // Jika produk sudah ada di keranjang, JANGAN tambah baris baru,
-    // tetapi tambah quantity CartItem-nya. Jika belum ada, tambahkan CartItem baru.
-    // Petunjuk: cari dengan cart.where((item) => item.product.code == code).firstOrNull
-    setState(() => cart.add(product));
+    final existingItem =
+        cart.where((item) => item.product.code == code).firstOrNull;
+
+    setState(() {
+      if (existingItem != null) {
+        existingItem.quantity++;
+      } else {
+        cart.add(CartItem(product: product));
+      }
+    });
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Berhasil menambah: ${product.name}')),
     );
   }
 
-  // TODO(Tugas 2 - wajib): Tombol bayar.
-  // Buat method _pay() yang menampilkan dialog konfirmasi:
-  //   "Total belanja Rp XXX. Proses pembayaran?" dengan tombol "Batal" dan "Ya".
-  // Jika "Ya": kosongkan keranjang (setState) dan tampilkan SnackBar "Transaksi Berhasil!".
+  // Tugas 2 — Dialog konfirmasi pembayaran
+  void _pay() {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Konfirmasi Pembayaran'),
+        content: Text(
+          'Total belanja ${currency.format(totalTransaction)}. Proses pembayaran?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              setState(cart.clear);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Transaksi Berhasil!')),
+              );
+            },
+            child: const Text('Ya'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -109,31 +136,55 @@ class _POSPageState extends State<POSPage> {
                     itemCount: cart.length,
                     itemBuilder: (context, index) {
                       final item = cart[index];
-                      // TODO(Tugas 3 - wajib): Hapus per item.
-                      // Bungkus ListTile dengan Dismissible (key: ValueKey(kode produk))
-                      // agar item bisa digeser untuk dihapus (onDismissed -> hapus dari cart).
-                      return ListTile(
-                        leading: const Icon(Icons.shopping_bag),
-                        // TODO(Tugas 1 - wajib): tampilkan "2x Roti Coklat" dan subtotal "Rp 24.000".
-                        title: Text(item.name),
-                        subtitle: Text(item.code),
-                        trailing: Text(currency.format(item.price)),
+                      // Tugas 3 — Hapus per item dengan Dismissible
+                      return Dismissible(
+                        key: ValueKey(item.product.code),
+                        background: Container(
+                          color: Colors.redAccent,
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 20),
+                          child: const Icon(Icons.delete, color: Colors.white),
+                        ),
+                        onDismissed: (_) {
+                          setState(() => cart.removeAt(index));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('${item.product.name} dihapus.'),
+                            ),
+                          );
+                        },
+                        child: ListTile(
+                          leading: const Icon(Icons.shopping_bag),
+                          title: Text('${item.quantity}x ${item.product.name}'),
+                          subtitle: Text(item.product.code),
+                          trailing: Text(currency.format(item.subtotal)),
+                        ),
                       );
                     },
                   ),
           ),
         ],
       ),
-      // TODO(Tugas 2 - wajib): tombol besar "Bayar Sekarang" di bagian bawah layar.
-      // Petunjuk: pakai properti bottomNavigationBar milik Scaffold (bukan di dalam Column),
-      // agar SnackBar dan tombol Scan otomatis muncul di atasnya dan tidak menutupi tombol.
-      //   bottomNavigationBar: SafeArea(child: Padding(padding: EdgeInsets.all(16),
-      //     child: FilledButton(onPressed: cart.isEmpty ? null : _pay, ...)))
-      // onPressed bernilai null -> tombol tidak aktif saat keranjang kosong.
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openScanner,
         icon: const Icon(Icons.qr_code_scanner),
         label: const Text('Scan Produk'),
+      ),
+      // Tugas 2 — Tombol besar "Bayar Sekarang" di bagian bawah layar
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: FilledButton(
+            onPressed: cart.isEmpty ? null : _pay,
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+            ),
+            child: const Text(
+              'Bayar Sekarang',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ),
       ),
     );
   }
